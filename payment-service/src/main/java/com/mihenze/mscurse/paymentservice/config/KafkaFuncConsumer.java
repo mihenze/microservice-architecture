@@ -1,6 +1,8 @@
 package com.mihenze.mscurse.paymentservice.config;
 
 import com.mihenze.mscurse.dtocommon.kafka.OrderCreationStatusMessage;
+import com.mihenze.mscurse.dtocommon.rest.payment.CreatePaymentRequest;
+import com.mihenze.mscurse.dtocommon.rest.payment.RefundedPaymentRequest;
 import com.mihenze.mscurse.paymentservice.mapper.PaymentMapper;
 import com.mihenze.mscurse.paymentservice.service.PaymentService;
 import lombok.RequiredArgsConstructor;
@@ -19,15 +21,14 @@ public class KafkaFuncConsumer {
     private final PaymentMapper paymentMapper;
 
     @Bean
-    public Consumer<Message<OrderCreationStatusMessage>> orderCreationStatusConsumer() {
-        return message -> {
-            OrderCreationStatusMessage payload = message.getPayload();
-            switch (payload.getOrderCreationStatus()) {
-                case DRAFT -> paymentService.createPayment(paymentMapper.mapToPaymentDto(message.getPayload()));
-                case DELIVERY_CANCELED -> paymentService.refundedPayment(paymentMapper.mapToPaymentDto(message.getPayload()));
-                default -> log.info("NOT MY STATUS");
-            }
-        };
+    public Consumer<Message<CreatePaymentRequest>> orderCreateConsume() {
+        return message ->
+                paymentService.createPayment(paymentMapper.mapToPaymentDto(message.getPayload()));
+    }
 
+    @Bean
+    public Consumer<Message<RefundedPaymentRequest>> orderRefundedConsume() {
+        return message ->
+                paymentService.refundedPayment(paymentMapper.mapToPaymentDto(message.getPayload()));
     }
 }

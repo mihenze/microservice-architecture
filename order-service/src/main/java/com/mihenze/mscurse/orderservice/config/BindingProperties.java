@@ -9,4 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @Setter
 public class BindingProperties {
     private String orderCreationStatus;
+    private String paymentCreated;
+    private String paymentRefunded;
+    private String shipmentCreated;
 }

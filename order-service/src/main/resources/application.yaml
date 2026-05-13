@@ -18,7 +18,7 @@ spring:
       path: /h2-console
   cloud:
     function:
-      definition: orderCreationStatus
+      definition: orderCreationStatus;orderProducePayment;orderProduceRefunded;orderProduceShipment
     stream:
       bindings:
         orderCreationStatus-out-0:
@@ -28,6 +28,12 @@ spring:
           group: order-group
           consumer:
             autoCommitOffset: true
+        orderProducePayment-out-0:
+          destination: create-payment-topic
+        orderProduceRefunded-out-0:
+          destination: refund-payment-topic
+        orderProduceShipment-out-0:
+          destination: create-shipment-topic
       kafka:
         binder:
           brokers: localhost:9093
@@ -111,3 +117,6 @@ integration:
 app:
   bindings:
     order-creation-status: orderCreationStatus-out-0
+    payment-created: orderProducePayment-out-0
+    payment-refunded: orderProduceRefunded-out-0
+    shipment-created: orderProduceShipment-out-0

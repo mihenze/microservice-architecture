@@ -18,14 +18,14 @@ spring:
       path: /h2-console
   cloud:
     function:
-      definition: orderCreationStatusProducer;orderCreationStatusConsumer
+      definition: orderCreationStatusProducer;shipmentConsume
     stream:
       bindings:
         orderCreationStatusProducer-out-0:
           destination: order-creation-status-topic
-        orderCreationStatusConsumer-in-0:
-          destination: order-creation-status-topic
-          group: shipment-group
+        shipmentConsume-in-0:
+          destination: create-shipment-topic
+          group: create-shipment-group
           consumer:
             autoCommitOffset: true
       kafka:

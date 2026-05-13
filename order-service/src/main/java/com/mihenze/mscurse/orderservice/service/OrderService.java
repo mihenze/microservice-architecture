@@ -2,13 +2,15 @@ package com.mihenze.mscurse.orderservice.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mihenze.mscurse.dtocommon.kafka.AddressData;
 import com.mihenze.mscurse.dtocommon.kafka.OrderCreationStatus;
 import com.mihenze.mscurse.dtocommon.kafka.OrderCreationStatusMessage;
 import com.mihenze.mscurse.dtocommon.kafka.PaymentData;
+import com.mihenze.mscurse.dtocommon.rest.enums.AsyncEventType;
 import com.mihenze.mscurse.dtocommon.rest.enums.Currency;
 import com.mihenze.mscurse.dtocommon.rest.enums.DeliveryMethod;
 import com.mihenze.mscurse.dtocommon.rest.enums.PaymentType;
+import com.mihenze.mscurse.dtocommon.rest.payment.CreatePaymentRequest;
+import com.mihenze.mscurse.dtocommon.rest.payment.RefundedPaymentRequest;
 import com.mihenze.mscurse.dtocommon.rest.shipment.CreateShipmentRequest;
 import com.mihenze.mscurse.orderservice.config.BindingProperties;
 import com.mihenze.mscurse.orderservice.dto.OrderDto;
@@ -170,7 +172,89 @@ public class OrderService {
         try {
             AsyncMessage asyncMessage = AsyncMessage.builder()
                     .bindingName(bindingProperties.getOrderCreationStatus())
+                    .payloadType(AsyncEventType.ORDER_MESSAGE)
                     .value(mapper.writeValueAsString(orderCreationStatusMessage))
+                    .type(AsyncMessageType.OUTBOX)
+                    .status(AsyncMessageStatus.CREATED)
+                    .idempotencyKey(UUID.randomUUID())
+                    .build();
+
+            asyncMessageService.saveMessage(asyncMessage);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Transactional
+    public void sendPayment(OrderCreationStatusMessage message) {
+        CreatePaymentRequest createPaymentRequest = CreatePaymentRequest.builder()
+                .type(message.getPaymentData().getType())
+                .amount(message.getPaymentData().getAmount())
+                .currency(message.getPaymentData().getCurrency())
+                .orderId(message.getOrderId())
+                .build();
+
+        try {
+            AsyncMessage asyncMessage = AsyncMessage.builder()
+                    .bindingName(bindingProperties.getPaymentCreated())
+                    .payloadType(AsyncEventType.PAYMENT_CREATED)
+                    .value(mapper.writeValueAsString(createPaymentRequest))
+                    .type(AsyncMessageType.OUTBOX)
+                    .status(AsyncMessageStatus.CREATED)
+                    .idempotencyKey(UUID.randomUUID())
+                    .build();
+
+            asyncMessageService.saveMessage(asyncMessage);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Transactional
+    public void sendPaymentRefunded(OrderCreationStatusMessage message) {
+        RefundedPaymentRequest refundedPaymentRequest = RefundedPaymentRequest.builder()
+                .orderId(message.getOrderId())
+                .amount(message.getPaymentData().getAmount())
+                .currency(message.getPaymentData().getCurrency())
+                .type(message.getPaymentData().getType())
+                .build();
+
+        try {
+            AsyncMessage asyncMessage = AsyncMessage.builder()
+                    .bindingName(bindingProperties.getPaymentRefunded())
+                    .payloadType(AsyncEventType.PAYMENT_REFUNDED)
+                    .value(mapper.writeValueAsString(refundedPaymentRequest))
+                    .type(AsyncMessageType.OUTBOX)
+                    .status(AsyncMessageStatus.CREATED)
+                    .idempotencyKey(UUID.randomUUID())
+                    .build();
+
+            asyncMessageService.saveMessage(asyncMessage);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+
+        updateOrderStatus(message.getOrderId(), OrderStatus.REFUND_PAID);
+    }
+
+    @Transactional
+    public void sendDelivery(OrderCreationStatusMessage message) {
+        CreateShipmentRequest createShipmentRequest = CreateShipmentRequest.builder()
+                .orderId(message.getOrderId())
+                .addressRegion(message.getAddressData().getRegion())
+                .addressCity(message.getAddressData().getCity())
+                .addressStreet(message.getAddressData().getStreet())
+                .addressPostcode(message.getAddressData().getPostcode())
+                .addressBuilding(message.getAddressData().getPostcode())
+                .addressApartment(message.getAddressData().getApartment())
+                .deliveryMethod(message.getDeliveryMethod())
+                .build();
+
+        try {
+            AsyncMessage asyncMessage = AsyncMessage.builder()
+                    .bindingName(bindingProperties.getShipmentCreated())
+                    .payloadType(AsyncEventType.SHIPMENT_CREATED)
+                    .value(mapper.writeValueAsString(createShipmentRequest))
                     .type(AsyncMessageType.OUTBOX)
                     .status(AsyncMessageStatus.CREATED)
                     .idempotencyKey(UUID.randomUUID())

@@ -17,7 +17,9 @@ public class OutboxPublisher {
     public void publish(AsyncMessage message) {
         try {
 
-            Object payload = mapper.readValue(message.getValue(), OrderCreationStatusMessage.class);
+            Class<?> clazz = message.getPayloadType().getPayloadClass();
+
+            Object payload = mapper.readValue(message.getValue(), clazz);
 
             boolean isSent = streamBridge.send(
                     message.getBindingName(),
