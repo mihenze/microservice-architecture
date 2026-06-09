@@ -1,9 +1,10 @@
 package com.mihenze.mscurse.orderservice.config;
 
-import com.mihenze.mscurse.dtocommon.rest.enums.AsyncEventType;
-import com.mihenze.mscurse.dtocommon.rest.payment.PaymentResponse;
-import com.mihenze.mscurse.dtocommon.rest.shipment.ShipmentResponse;
-import com.mihenze.mscurse.orderservice.service.ShipmentService;
+import com.mihenze.mscurse.dtocommon.kafka.OrderCreationStatus;
+import com.mihenze.mscurse.dtocommon.kafka.OrderCreationStatusMessage;
+import com.mihenze.mscurse.orderservice.entity.OrderStatus;
+import com.mihenze.mscurse.orderservice.saga.OrderCreationSagaOrchestrator;
+import com.mihenze.mscurse.orderservice.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -17,39 +18,35 @@ import java.util.function.Consumer;
 @Slf4j
 public class KafkaFuncConsumer {
 
-    private final ShipmentService shipmentService;
+    private final OrderService orderService;
     private final IdempotentMessageProcessor idempotentMessageProcessor;
     private final BindingProperties bindingProperties;
+    private final OrderCreationSagaOrchestrator orderCreationSagaOrchestrator;
 
     @Bean
-    public Consumer<Message<PaymentResponse>> paymentConsume() {
+    public Consumer<Message<OrderCreationStatusMessage>> orderCreationStatus() {
         return message -> {
 
-            idempotentMessageProcessor.process(
-                    message,
-                    payload -> {
-                        shipmentService.createShipment(payload.getOrderId());
-                        return null;
-                    },
-                    AsyncEventType.PAYMENT_CONFIRM,
-                    bindingProperties.getPaymentConfirm()
-            );
-        };
-    }
+            if (message.getPayload().getOrderCreationStatus() != OrderCreationStatus.PAYMENT_REFUNDED &&
+                    message.getPayload().getOrderCreationStatus() != OrderCreationStatus.DELIVERY_COMPLETED) {
+                log.info("SAGA");
+                orderCreationSagaOrchestrator.handleSagaEvents(message.getPayload());
+            } else {
 
-    @Bean
-    public Consumer<Message<ShipmentResponse>> shipmentConsume() {
-        return message -> {
-
-            idempotentMessageProcessor.process(
-                    message,
-                    payload -> {
-                        log.info("Shipment = {}", payload);
-                        return null;
-                    },
-                    AsyncEventType.SHIPMENT_CONFIRM,
-                    bindingProperties.getShipmentConfirm()
-            );
+                idempotentMessageProcessor.process(
+                        message,
+                        payload -> {
+                            switch (payload.getOrderCreationStatus()) {
+                                case PAYMENT_REFUNDED -> orderService.updateOrderStatus(payload.getOrderId(),
+                                        OrderStatus.CANCELED);
+                                case DELIVERY_COMPLETED -> orderService.updateOrderStatus(payload.getOrderId(),
+                                        OrderStatus.COMPLETED);
+                            }
+                            return null;
+                        },
+                        bindingProperties.getOrderCreationStatus()
+                );
+            }
         };
     }
 }

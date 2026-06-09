@@ -18,16 +18,21 @@ spring:
       path: /h2-console
   cloud:
     function:
-      definition: orderConsume;paymentProduce
+      definition: orderCreationStatusProducer;orderCreateConsume;orderRefundedConsume;paymentProduce
     stream:
       bindings:
-        orderConsume-in-0:
+        orderCreationStatusProducer-out-0:
+          destination: order-creation-status-topic
+        orderCreateConsume-in-0:
           destination: create-payment-topic
           group: create-payment-group
           consumer:
             autoCommitOffset: true
-        paymentProduce-out-0:
-          destination: payment-response-topic
+        orderRefundedConsume-in-0:
+          destination: refund-payment-topic
+          group: refund-payment-group
+          consumer:
+            autoCommitOffset: true
       kafka:
         binder:
           brokers: localhost:9093

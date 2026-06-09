@@ -1,13 +1,11 @@
 package com.mihenze.mscurse.dtocommon.rest.enums;
 
+import com.mihenze.mscurse.dtocommon.kafka.OrderCreationStatusMessage;
 import com.mihenze.mscurse.dtocommon.rest.payment.CreatePaymentRequest;
-<<<<<<< task11-idempotent-event
 import com.mihenze.mscurse.dtocommon.rest.payment.PaymentResponse;
+import com.mihenze.mscurse.dtocommon.rest.payment.RefundedPaymentRequest;
 import com.mihenze.mscurse.dtocommon.rest.shipment.CreateShipmentRequest;
 import com.mihenze.mscurse.dtocommon.rest.shipment.ShipmentResponse;
-=======
-import com.mihenze.mscurse.dtocommon.rest.shipment.CreateShipmentRequest;
->>>>>>> main
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -15,14 +13,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum AsyncEventType {
     PAYMENT_CREATED(CreatePaymentRequest.class),
-<<<<<<< task11-idempotent-event
-    PAYMENT_CONFIRM(PaymentResponse.class),
+    PAYMENT_REFUNDED(RefundedPaymentRequest.class),
     SHIPMENT_CREATED(CreateShipmentRequest.class),
-    SHIPMENT_CONFIRM(ShipmentResponse.class);
-=======
-
-    SHIPMENT_CREATED(CreateShipmentRequest.class);
->>>>>>> main
+    ORDER_MESSAGE(OrderCreationStatusMessage.class);
 
     private final Class<?> payloadClass;
 }

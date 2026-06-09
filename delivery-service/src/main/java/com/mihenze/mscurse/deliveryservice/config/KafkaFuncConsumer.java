@@ -2,6 +2,8 @@ package com.mihenze.mscurse.deliveryservice.config;
 
 import com.mihenze.mscurse.deliveryservice.mapper.ShipmentMapper;
 import com.mihenze.mscurse.deliveryservice.service.ShipmentService;
+import com.mihenze.mscurse.dtocommon.kafka.OrderCreationStatus;
+import com.mihenze.mscurse.dtocommon.kafka.OrderCreationStatusMessage;
 import com.mihenze.mscurse.dtocommon.rest.shipment.CreateShipmentRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

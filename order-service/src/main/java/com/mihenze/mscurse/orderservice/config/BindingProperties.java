@@ -8,11 +8,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @Getter
 @Setter
 public class BindingProperties {
+    private String orderCreationStatus;
     private String paymentCreated;
+    private String paymentRefunded;
     private String shipmentCreated;
-<<<<<<< task11-idempotent-event
-    private String paymentConfirm;
-    private String shipmentConfirm;
-=======
->>>>>>> main
 }
